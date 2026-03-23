@@ -1,0 +1,48 @@
+{{- if and .Values.metrics.enabled .Values.metrics.prometheusRule.enabled -}}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ include "throttle-network.fullname" . }}
+  {{- if .Values.metrics.prometheusRule.namespace }}
+  namespace: {{ .Values.metrics.prometheusRule.namespace }}
+  {{- end }}
+  labels:
+    {{- include "throttle-network.labels" . | nindent 4 }}
+    {{- with .Values.metrics.prometheusRule.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  groups:
+    - name: {{ include "throttle-network.fullname" . }}
+      rules:
+        - alert: ThrottleNetworkHighIngressUtilization
+          expr: |
+            throttle_network_bandwidth_ingress_usage_ratio > 0.9
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "High ingress bandwidth utilization on {{ "{{ $labels.target_id }}" }}"
+            description: "Target {{ "{{ $labels.target_id }}" }} is using {{ "{{ $value | humanizePercentage }}" }} of its ingress bandwidth limit."
+        - alert: ThrottleNetworkHighEgressUtilization
+          expr: |
+            throttle_network_bandwidth_egress_usage_ratio > 0.9
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "High egress bandwidth utilization on {{ "{{ $labels.target_id }}" }}"
+            description: "Target {{ "{{ $labels.target_id }}" }} is using {{ "{{ $value | humanizePercentage }}" }} of its egress bandwidth limit."
+        - alert: ThrottleNetworkDown
+          expr: |
+            up{job="{{ include "throttle-network.fullname" . }}"} == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "throttle-network is down"
+            description: "throttle-network has been unreachable for more than 2 minutes."
+        {{- with .Values.metrics.prometheusRule.rules }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+{{- end }}

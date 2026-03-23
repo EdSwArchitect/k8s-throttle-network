@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "throttle-network.fullname" . }}-config
+  labels:
+    {{- include "throttle-network.labels" . | nindent 4 }}
+data:
+  application.yaml: |
+    server:
+      port: {{ .Values.config.server.port }}
+
+    kafka:
+      bootstrap-servers: {{ .Values.config.kafka.bootstrapServers | quote }}
+      security-protocol: {{ .Values.config.kafka.securityProtocol | quote }}
+      {{- if .Values.config.kafka.saslMechanism }}
+      sasl-mechanism: {{ .Values.config.kafka.saslMechanism | quote }}
+      {{- end }}
+      {{- if .Values.config.kafka.saslJaasConfig }}
+      sasl-jaas-config: {{ .Values.config.kafka.saslJaasConfig | quote }}
+      {{- end }}
+
+    cluster:
+      total-ingress-bandwidth-bytes-per-sec: {{ .Values.config.cluster.totalIngressBandwidthBytesPerSec | int64 }}
+      total-egress-bandwidth-bytes-per-sec: {{ .Values.config.cluster.totalEgressBandwidthBytesPerSec | int64 }}
+
+    monitor:
+      polling-interval-seconds: {{ .Values.config.monitor.pollingIntervalSeconds }}
+
+    store:
+      persistence-path: {{ .Values.config.store.persistencePath | quote }}

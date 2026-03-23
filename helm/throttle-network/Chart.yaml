@@ -1,0 +1,12 @@
+apiVersion: v2
+name: throttle-network
+description: Throttle ingress/egress bandwidth for Kafka connections and K8S workloads
+type: application
+version: 0.1.0
+appVersion: "1.0-SNAPSHOT"
+keywords:
+  - kafka
+  - kubernetes
+  - bandwidth
+  - throttling
+  - network

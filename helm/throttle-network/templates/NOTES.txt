@@ -1,0 +1,39 @@
+1. Get the application URL by running these commands:
+{{- if .Values.ingress.enabled }}
+{{- range $host := .Values.ingress.hosts }}
+  {{- range .paths }}
+  http{{ if $.Values.ingress.tls }}s{{ end }}://{{ $host.host }}{{ .path }}
+  {{- end }}
+{{- end }}
+{{- else if contains "NodePort" .Values.service.type }}
+  export NODE_PORT=$(kubectl get --namespace {{ .Release.Namespace }} -o jsonpath="{.spec.ports[0].nodePort}" services {{ include "throttle-network.fullname" . }})
+  export NODE_IP=$(kubectl get nodes --namespace {{ .Release.Namespace }} -o jsonpath="{.items[0].status.addresses[0].address}")
+  echo http://$NODE_IP:$NODE_PORT
+{{- else if contains "LoadBalancer" .Values.service.type }}
+  NOTE: It may take a few minutes for the LoadBalancer IP to be available.
+        You can watch the status by running 'kubectl get --namespace {{ .Release.Namespace }} svc -w {{ include "throttle-network.fullname" . }}'
+  export SERVICE_IP=$(kubectl get svc --namespace {{ .Release.Namespace }} {{ include "throttle-network.fullname" . }} --template "{{"{{ range (index .status.loadBalancer.ingress 0) }}{{.}}{{ end }}"}}")
+  echo http://$SERVICE_IP:{{ .Values.service.port }}
+{{- else if contains "ClusterIP" .Values.service.type }}
+  kubectl --namespace {{ .Release.Namespace }} port-forward svc/{{ include "throttle-network.fullname" . }} {{ .Values.service.port }}:{{ .Values.service.port }}
+  echo "API available at http://127.0.0.1:{{ .Values.service.port }}/api/v1/health"
+{{- end }}
+
+2. Health check:
+  curl http://<HOST>:{{ .Values.service.port }}/api/v1/health
+
+{{- if .Values.metrics.enabled }}
+
+3. Metrics:
+  Prometheus metrics are available on port {{ .Values.metrics.port }} at {{ .Values.metrics.path }}
+  {{- if .Values.metrics.serviceMonitor.enabled }}
+  ServiceMonitor is enabled - Prometheus Operator will auto-discover this target.
+  {{- end }}
+{{- end }}
+
+{{- if .Values.grafana.enabled }}
+
+4. Grafana:
+  A dashboard ConfigMap has been created with the label "{{ .Values.grafana.sidecarLabel }}: {{ .Values.grafana.sidecarLabelValue }}".
+  If you are using the Grafana sidecar, the dashboard will be auto-loaded.
+{{- end }}

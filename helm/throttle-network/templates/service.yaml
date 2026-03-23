@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "throttle-network.fullname" . }}
+  labels:
+    {{- include "throttle-network.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.service.type }}
+  ports:
+    - port: {{ .Values.service.port }}
+      targetPort: http
+      protocol: TCP
+      name: http
+    {{- if .Values.metrics.enabled }}
+    - port: {{ .Values.metrics.port }}
+      targetPort: {{ include "throttle-network.metricsPortName" . }}
+      protocol: TCP
+      name: {{ include "throttle-network.metricsPortName" . }}
+    {{- end }}
+  selector:
+    {{- include "throttle-network.selectorLabels" . | nindent 4 }}

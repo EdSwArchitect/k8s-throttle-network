@@ -1,0 +1,16 @@
+server:
+  port: 8080
+
+kafka:
+  bootstrap-servers: localhost:9092
+  security-protocol: PLAINTEXT
+
+cluster:
+  total-ingress-bandwidth-bytes-per-sec: 1073741824
+  total-egress-bandwidth-bytes-per-sec: 1073741824
+
+monitor:
+  polling-interval-seconds: 30
+
+store:
+  persistence-path: config.json

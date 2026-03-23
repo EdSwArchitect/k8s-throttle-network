@@ -1,0 +1,530 @@
+{{- if .Values.grafana.enabled -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "throttle-network.fullname" . }}-grafana-dashboard
+  labels:
+    {{- include "throttle-network.labels" . | nindent 4 }}
+    {{ .Values.grafana.sidecarLabel }}: {{ .Values.grafana.sidecarLabelValue | quote }}
+  {{- if .Values.grafana.folder }}
+  annotations:
+    grafana_folder: {{ .Values.grafana.folder | quote }}
+  {{- end }}
+data:
+  throttle-network.json: |
+    {
+      "annotations": {
+        "list": [
+          {
+            "builtIn": 1,
+            "datasource": { "type": "grafana", "uid": "-- Grafana --" },
+            "enable": true,
+            "hide": true,
+            "iconColor": "rgba(0, 211, 255, 1)",
+            "name": "Annotations & Alerts",
+            "type": "dashboard"
+          }
+        ]
+      },
+      "editable": true,
+      "fiscalYearStartMonth": 0,
+      "graphTooltip": 1,
+      "id": null,
+      "links": [],
+      "panels": [
+        {
+          "collapsed": false,
+          "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+          "id": 100,
+          "title": "Overview",
+          "type": "row"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "thresholds" },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "yellow", "value": 0.7 },
+                  { "color": "red", "value": 0.9 }
+                ]
+              },
+              "unit": "percentunit",
+              "min": 0,
+              "max": 1
+            }
+          },
+          "gridPos": { "h": 6, "w": 6, "x": 0, "y": 1 },
+          "id": 1,
+          "title": "Total Policies",
+          "type": "stat",
+          "targets": [
+            {
+              "expr": "throttle_network_policies_total{namespace=\"$namespace\"}",
+              "legendFormat": "Policies"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [ { "color": "blue", "value": null } ]
+              }
+            }
+          }
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "gridPos": { "h": 6, "w": 6, "x": 6, "y": 1 },
+          "id": 2,
+          "title": "Total Targets",
+          "type": "stat",
+          "targets": [
+            {
+              "expr": "throttle_network_targets_total{namespace=\"$namespace\"}",
+              "legendFormat": "Targets"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [ { "color": "blue", "value": null } ]
+              }
+            }
+          }
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "gridPos": { "h": 6, "w": 6, "x": 12, "y": 1 },
+          "id": 3,
+          "title": "Kafka Targets",
+          "type": "stat",
+          "targets": [
+            {
+              "expr": "throttle_network_targets_total{namespace=\"$namespace\", target_type=\"KAFKA\"}",
+              "legendFormat": "Kafka"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [ { "color": "purple", "value": null } ]
+              }
+            }
+          }
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "gridPos": { "h": 6, "w": 6, "x": 18, "y": 1 },
+          "id": 4,
+          "title": "K8S Targets",
+          "type": "stat",
+          "targets": [
+            {
+              "expr": "throttle_network_targets_total{namespace=\"$namespace\", target_type=\"K8S_WORKLOAD\"}",
+              "legendFormat": "K8S"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [ { "color": "orange", "value": null } ]
+              }
+            }
+          }
+        },
+        {
+          "collapsed": false,
+          "gridPos": { "h": 1, "w": 24, "x": 0, "y": 7 },
+          "id": 101,
+          "title": "Ingress Bandwidth",
+          "type": "row"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+          "id": 5,
+          "title": "Ingress Bandwidth - Configured Limits",
+          "type": "timeseries",
+          "targets": [
+            {
+              "expr": "throttle_network_bandwidth_ingress_limit_bytes_per_sec{namespace=\"$namespace\"}",
+              "legendFormat": "{{ "{{ target_id }}" }} (limit)"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "Bps",
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 2,
+                "fillOpacity": 10
+              }
+            }
+          }
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+          "id": 6,
+          "title": "Ingress Bandwidth - Current Usage",
+          "type": "timeseries",
+          "targets": [
+            {
+              "expr": "throttle_network_bandwidth_ingress_current_bytes_per_sec{namespace=\"$namespace\"}",
+              "legendFormat": "{{ "{{ target_id }}" }} (current)"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "Bps",
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 2,
+                "fillOpacity": 10
+              }
+            }
+          }
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "gridPos": { "h": 8, "w": 24, "x": 0, "y": 16 },
+          "id": 7,
+          "title": "Ingress Utilization Ratio (current / limit)",
+          "type": "timeseries",
+          "targets": [
+            {
+              "expr": "throttle_network_bandwidth_ingress_usage_ratio{namespace=\"$namespace\"}",
+              "legendFormat": "{{ "{{ target_id }}" }}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "min": 0,
+              "max": 1,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "yellow", "value": 0.7 },
+                  { "color": "red", "value": 0.9 }
+                ]
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 2,
+                "fillOpacity": 15,
+                "thresholdsStyle": { "mode": "line" }
+              }
+            }
+          }
+        },
+        {
+          "collapsed": false,
+          "gridPos": { "h": 1, "w": 24, "x": 0, "y": 24 },
+          "id": 102,
+          "title": "Egress Bandwidth",
+          "type": "row"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 25 },
+          "id": 8,
+          "title": "Egress Bandwidth - Configured Limits",
+          "type": "timeseries",
+          "targets": [
+            {
+              "expr": "throttle_network_bandwidth_egress_limit_bytes_per_sec{namespace=\"$namespace\"}",
+              "legendFormat": "{{ "{{ target_id }}" }} (limit)"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "Bps",
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 2,
+                "fillOpacity": 10
+              }
+            }
+          }
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 25 },
+          "id": 9,
+          "title": "Egress Bandwidth - Current Usage",
+          "type": "timeseries",
+          "targets": [
+            {
+              "expr": "throttle_network_bandwidth_egress_current_bytes_per_sec{namespace=\"$namespace\"}",
+              "legendFormat": "{{ "{{ target_id }}" }} (current)"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "Bps",
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 2,
+                "fillOpacity": 10
+              }
+            }
+          }
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "gridPos": { "h": 8, "w": 24, "x": 0, "y": 33 },
+          "id": 10,
+          "title": "Egress Utilization Ratio (current / limit)",
+          "type": "timeseries",
+          "targets": [
+            {
+              "expr": "throttle_network_bandwidth_egress_usage_ratio{namespace=\"$namespace\"}",
+              "legendFormat": "{{ "{{ target_id }}" }}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "min": 0,
+              "max": 1,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "yellow", "value": 0.7 },
+                  { "color": "red", "value": 0.9 }
+                ]
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 2,
+                "fillOpacity": 15,
+                "thresholdsStyle": { "mode": "line" }
+              }
+            }
+          }
+        },
+        {
+          "collapsed": false,
+          "gridPos": { "h": 1, "w": 24, "x": 0, "y": 41 },
+          "id": 103,
+          "title": "Cluster Capacity",
+          "type": "row"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "gridPos": { "h": 6, "w": 12, "x": 0, "y": 42 },
+          "id": 11,
+          "title": "Cluster Ingress Capacity",
+          "type": "stat",
+          "targets": [
+            {
+              "expr": "throttle_network_cluster_ingress_capacity_bytes_per_sec{namespace=\"$namespace\"}",
+              "legendFormat": "Ingress Capacity"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "Bps",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [ { "color": "blue", "value": null } ]
+              }
+            }
+          }
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "gridPos": { "h": 6, "w": 12, "x": 12, "y": 42 },
+          "id": 12,
+          "title": "Cluster Egress Capacity",
+          "type": "stat",
+          "targets": [
+            {
+              "expr": "throttle_network_cluster_egress_capacity_bytes_per_sec{namespace=\"$namespace\"}",
+              "legendFormat": "Egress Capacity"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "Bps",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [ { "color": "blue", "value": null } ]
+              }
+            }
+          }
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "gridPos": { "h": 8, "w": 24, "x": 0, "y": 48 },
+          "id": 13,
+          "title": "Cluster Capacity Allocation (sum of all limits / capacity)",
+          "type": "timeseries",
+          "targets": [
+            {
+              "expr": "sum(throttle_network_bandwidth_ingress_limit_bytes_per_sec{namespace=\"$namespace\"}) / throttle_network_cluster_ingress_capacity_bytes_per_sec{namespace=\"$namespace\"}",
+              "legendFormat": "Ingress allocation"
+            },
+            {
+              "expr": "sum(throttle_network_bandwidth_egress_limit_bytes_per_sec{namespace=\"$namespace\"}) / throttle_network_cluster_egress_capacity_bytes_per_sec{namespace=\"$namespace\"}",
+              "legendFormat": "Egress allocation"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "min": 0,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "yellow", "value": 0.8 },
+                  { "color": "red", "value": 1.0 }
+                ]
+              },
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 2,
+                "fillOpacity": 10,
+                "thresholdsStyle": { "mode": "line+area" }
+              }
+            }
+          }
+        },
+        {
+          "collapsed": false,
+          "gridPos": { "h": 1, "w": 24, "x": 0, "y": 56 },
+          "id": 104,
+          "title": "API & Operations",
+          "type": "row"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 57 },
+          "id": 14,
+          "title": "API Request Rate",
+          "type": "timeseries",
+          "targets": [
+            {
+              "expr": "rate(throttle_network_api_requests_total{namespace=\"$namespace\"}[5m])",
+              "legendFormat": "{{ "{{ method }}" }} {{ "{{ path }}" }} ({{ "{{ status }}" }})"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps",
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 1,
+                "fillOpacity": 10
+              }
+            }
+          }
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 57 },
+          "id": 15,
+          "title": "Throttle Apply Errors",
+          "type": "timeseries",
+          "targets": [
+            {
+              "expr": "rate(throttle_network_apply_errors_total{namespace=\"$namespace\"}[5m])",
+              "legendFormat": "{{ "{{ target_type }}" }} errors"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": {
+                "drawStyle": "bars",
+                "lineWidth": 1,
+                "fillOpacity": 50
+              },
+              "color": { "mode": "fixed", "fixedColor": "red" }
+            }
+          }
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "gridPos": { "h": 8, "w": 24, "x": 0, "y": 65 },
+          "id": 16,
+          "title": "API Request Duration (p99)",
+          "type": "timeseries",
+          "targets": [
+            {
+              "expr": "histogram_quantile(0.99, rate(throttle_network_api_request_duration_seconds_bucket{namespace=\"$namespace\"}[5m]))",
+              "legendFormat": "{{ "{{ method }}" }} {{ "{{ path }}" }} p99"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 2,
+                "fillOpacity": 10
+              }
+            }
+          }
+        }
+      ],
+      "schemaVersion": 39,
+      "tags": ["throttle-network", "kafka", "kubernetes", "bandwidth"],
+      "templating": {
+        "list": [
+          {
+            "current": {},
+            "hide": 0,
+            "includeAll": false,
+            "multi": false,
+            "name": "datasource",
+            "options": [],
+            "query": "prometheus",
+            "queryValue": "",
+            "refresh": 1,
+            "regex": "",
+            "skipUrlSync": false,
+            "type": "datasource"
+          },
+          {
+            "current": {},
+            "datasource": { "type": "prometheus", "uid": "${datasource}" },
+            "definition": "label_values(throttle_network_policies_total, namespace)",
+            "hide": 0,
+            "includeAll": false,
+            "multi": false,
+            "name": "namespace",
+            "options": [],
+            "query": "label_values(throttle_network_policies_total, namespace)",
+            "refresh": 2,
+            "regex": "",
+            "skipUrlSync": false,
+            "sort": 1,
+            "type": "query"
+          }
+        ]
+      },
+      "time": { "from": "now-1h", "to": "now" },
+      "timepicker": {},
+      "timezone": "browser",
+      "title": "Throttle Network",
+      "uid": "throttle-network",
+      "version": 1
+    }
+{{- end }}
