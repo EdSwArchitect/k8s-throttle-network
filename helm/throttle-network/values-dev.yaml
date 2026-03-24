@@ -1,0 +1,28 @@
+# Development overrides for Kind cluster
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 250m
+    memory: 256Mi
+
+config:
+  kafka:
+    bootstrapServers: "my-cluster-kafka-bootstrap.default.svc.cluster.local:9092"
+    securityProtocol: "PLAINTEXT"
+
+  monitor:
+    pollingIntervalSeconds: 10
+
+# Disable monitoring CRDs not present in Kind
+metrics:
+  enabled: true
+  serviceMonitor:
+    enabled: false
+  prometheusRule:
+    enabled: false
+
+grafana:
+  enabled: true

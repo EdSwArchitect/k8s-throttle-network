@@ -1,5 +1,6 @@
 package com.bscllc.throttlenetwork;
 
+import com.bscllc.throttlenetwork.api.MetricsMiddleware;
 import com.bscllc.throttlenetwork.api.controller.*;
 import com.bscllc.throttlenetwork.api.dto.ErrorResponse;
 import com.bscllc.throttlenetwork.config.AppConfig;
@@ -60,9 +61,6 @@ public class App {
         K8sClientAdapter k8sClient = new K8sClientAdapter();
         K8sWorkloadApplicator k8sApplicator = new K8sWorkloadApplicator(k8sClient);
 
-        // Dispatcher
-        ThrottleDispatcher dispatcher = new ThrottleDispatcher(kafkaApplicator, k8sApplicator);
-
         // Metrics
         MetricsServer metricsServer = null;
         MetricsRegistry metricsRegistry = null;
@@ -76,14 +74,24 @@ public class App {
             }
         }
 
+        // Dispatcher
+        ThrottleDispatcher dispatcher = new ThrottleDispatcher(kafkaApplicator, k8sApplicator, metricsRegistry);
+
         // Monitor
-        BandwidthMonitor monitor = new BandwidthMonitor(configStore, config.getMonitorPollingIntervalSeconds());
+        BandwidthMonitor monitor = new BandwidthMonitor(configStore, config.getMonitorPollingIntervalSeconds(),
+                metricsRegistry);
         monitor.start();
 
         // HTTP server
+        final MetricsRegistry metricsRef2 = metricsRegistry;
         Javalin app = Javalin.create(javalinConfig -> {
             javalinConfig.jsonMapper(new JavalinJackson(mapper, false));
         });
+
+        // Register metrics middleware (before controllers)
+        if (metricsRef2 != null) {
+            new MetricsMiddleware(metricsRef2).register(app);
+        }
 
         // Register controllers
         new PolicyController(policyEngine, configStore, dispatcher).register(app);

@@ -1,0 +1,13 @@
+target/
+.git/
+.gitignore
+.idea/
+.claude/
+helm/
+diagrams/
+docs/
+*.md
+*.iml
+kind-cluster.yaml
+skaffold.yaml
+resume-session.txt

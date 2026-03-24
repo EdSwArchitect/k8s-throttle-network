@@ -4,6 +4,7 @@ import com.bscllc.throttlenetwork.domain.Target;
 import com.bscllc.throttlenetwork.domain.TargetType;
 import com.bscllc.throttlenetwork.k8s.K8sWorkloadApplicator;
 import com.bscllc.throttlenetwork.kafka.KafkaQuotaApplicator;
+import com.bscllc.throttlenetwork.monitor.MetricsRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -17,10 +18,17 @@ public class ThrottleDispatcher {
 
     private final KafkaQuotaApplicator kafkaApplicator;
     private final K8sWorkloadApplicator k8sApplicator;
+    private final MetricsRegistry metricsRegistry;
 
     public ThrottleDispatcher(KafkaQuotaApplicator kafkaApplicator, K8sWorkloadApplicator k8sApplicator) {
+        this(kafkaApplicator, k8sApplicator, null);
+    }
+
+    public ThrottleDispatcher(KafkaQuotaApplicator kafkaApplicator, K8sWorkloadApplicator k8sApplicator,
+                              MetricsRegistry metricsRegistry) {
         this.kafkaApplicator = kafkaApplicator;
         this.k8sApplicator = k8sApplicator;
+        this.metricsRegistry = metricsRegistry;
     }
 
     public DispatchResult applyAll(List<Target> targets) {
@@ -33,6 +41,9 @@ public class ThrottleDispatcher {
                 successes.add(target.getTargetId());
             } catch (Exception e) {
                 log.error("Failed to apply throttle for target {}: {}", target.getTargetId(), e.getMessage(), e);
+                if (metricsRegistry != null) {
+                    metricsRegistry.applyErrorCounter(target.getTargetType().name()).increment();
+                }
                 failures.add(Map.of(
                         "targetId", target.getTargetId(),
                         "error", e.getMessage()

@@ -1,0 +1,38 @@
+apiVersion: skaffold/v4beta11
+kind: Config
+metadata:
+  name: throttle-network
+
+build:
+  local:
+    push: false
+  artifacts:
+    - image: throttle-network
+      docker:
+        dockerfile: Dockerfile
+
+deploy:
+  helm:
+    releases:
+      - name: throttle-network
+        chartPath: helm/throttle-network
+        valuesFiles:
+          - helm/throttle-network/values.yaml
+          - helm/throttle-network/values-dev.yaml
+        setValueTemplates:
+          image.repository: "{{.IMAGE_REPO_throttle_network}}"
+          image.tag: "{{.IMAGE_TAG_throttle_network}}@{{.IMAGE_DIGEST_throttle_network}}"
+
+portForward:
+  - resourceType: service
+    resourceName: throttle-network
+    port: 8080
+    localPort: 8080
+  - resourceType: service
+    resourceName: throttle-network
+    port: 9090
+    localPort: 9090
+  - resourceType: service
+    resourceName: prometheus-grafana
+    port: 80
+    localPort: 3000

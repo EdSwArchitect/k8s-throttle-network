@@ -24,7 +24,7 @@ Centralized bandwidth throttling for Kafka connections and Kubernetes workloads.
 ## Build
 
 ```bash
-mvn clean package
+./mvnw clean package
 ```
 
 ## Run locally
@@ -38,6 +38,63 @@ java -jar target/throttle-network-1.0-SNAPSHOT.jar /path/to/application.yaml
 ```
 
 The API starts on port 8080 and the metrics endpoint on port 9090.
+
+## Local Kubernetes Development (Kind + Skaffold)
+
+### Prerequisites
+
+- [Docker](https://docs.docker.com/get-docker/)
+- [Kind](https://kind.sigs.k8s.io/)
+- [Skaffold](https://skaffold.dev/)
+- [Helm](https://helm.sh/)
+
+### Quick start
+
+```bash
+# Start Kind cluster, install Strimzi + Kafka, deploy the app
+./start.sh
+
+# Build, deploy, and port-forward with file watching
+skaffold dev
+```
+
+`skaffold dev` watches for source changes and automatically rebuilds and redeploys. The following endpoints are port-forwarded to localhost:
+
+- API: http://localhost:8080/api/v1/health
+- Metrics: http://localhost:9090/metrics
+- Grafana: http://localhost:3000 (login: admin / admin)
+
+### Prometheus + Grafana
+
+The `start.sh` script automatically installs the [kube-prometheus-stack](https://github.com/prometheus-community/helm-charts/tree/main/charts/kube-prometheus-stack) Helm chart, which provides:
+
+- **Prometheus** -- scrapes the throttle-network `/metrics` endpoint on port 9090
+- **Grafana** -- pre-loaded with a "Throttle Network" dashboard via sidecar auto-discovery
+
+The Grafana dashboard shows policies, targets, bandwidth limits/usage, API request rates, and apply errors. No manual configuration needed -- just open http://localhost:3000 after `./start.sh` completes.
+
+### Installing Kafka (Strimzi with KRaft)
+
+The start script installs Strimzi and creates a single-node KRaft Kafka cluster automatically. To do it manually:
+
+```bash
+helm repo add strimzi https://strimzi.io/charts/
+helm install strimzi strimzi/strimzi-kafka-operator --wait
+kubectl apply -f k8s/kafka-cluster.yaml
+kubectl wait kafka/my-cluster --for=condition=Ready --timeout=300s -n default
+```
+
+### One-shot deploy (without file watching)
+
+```bash
+skaffold run
+```
+
+### Teardown
+
+```bash
+./stop.sh
+```
 
 ## Configuration
 
@@ -191,7 +248,7 @@ Each package contains its own `README.md` with detailed documentation.
 ## Tests
 
 ```bash
-mvn test
+./mvnw test
 ```
 
 35 unit tests covering the domain model, policy engine, config store, dispatcher, and DTOs.

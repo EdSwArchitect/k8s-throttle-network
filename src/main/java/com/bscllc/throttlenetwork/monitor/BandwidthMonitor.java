@@ -16,13 +16,20 @@ public class BandwidthMonitor implements AutoCloseable {
     private static final Logger log = LoggerFactory.getLogger(BandwidthMonitor.class);
 
     private final ConfigStore configStore;
+    private final MetricsRegistry metricsRegistry;
     private final int pollingIntervalSeconds;
     private final ScheduledExecutorService scheduler;
     private final Map<String, BandwidthUsage> latestUsage = new ConcurrentHashMap<>();
 
     public BandwidthMonitor(ConfigStore configStore, int pollingIntervalSeconds) {
+        this(configStore, pollingIntervalSeconds, null);
+    }
+
+    public BandwidthMonitor(ConfigStore configStore, int pollingIntervalSeconds,
+                            MetricsRegistry metricsRegistry) {
         this.configStore = configStore;
         this.pollingIntervalSeconds = pollingIntervalSeconds;
+        this.metricsRegistry = metricsRegistry;
         this.scheduler = Executors.newSingleThreadScheduledExecutor(r -> {
             Thread t = new Thread(r, "bandwidth-monitor");
             t.setDaemon(true);
@@ -52,6 +59,10 @@ public class BandwidthMonitor implements AutoCloseable {
                         target.getEffectiveEgressRate()
                 );
                 latestUsage.put(target.getTargetId(), usage);
+                if (metricsRegistry != null) {
+                    metricsRegistry.registerBandwidthUsage(usage);
+                    metricsRegistry.registerTargetMetrics(target);
+                }
             }
             log.debug("Polled bandwidth for {} targets", targets.size());
         } catch (Exception e) {
